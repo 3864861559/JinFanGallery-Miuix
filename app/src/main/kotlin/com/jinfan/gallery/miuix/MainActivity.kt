@@ -28,6 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,19 +93,30 @@ private fun App() {
 
     LaunchedEffect(screen) {
         if (screen is Screen.Home && groups.isEmpty()) {
-            groups = runCatching { MediaRepo.load(context) }.getOrDefault(emptyList())
+            groups = try {
+                MediaRepo.load(context)
+            } catch (t: Throwable) {
+                emptyList()
+            }
         }
     }
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val delete: (MediaItem) -> Unit = { item ->
-        runCatching {
-            context.contentResolver.delete(item.uri, null, null)
-            Toast.makeText(context, "已删除", Toast.LENGTH_SHORT).show()
-        }.onFailure {
-            Toast.makeText(context, "删除失败", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val ok = try {
+                context.contentResolver.delete(item.uri, null, null) > 0
+            } catch (t: Throwable) {
+                false
+            }
+            Toast.makeText(context, if (ok) "已删除" else "删除失败", Toast.LENGTH_SHORT).show()
+            groups = try {
+                MediaRepo.load(context)
+            } catch (t: Throwable) {
+                groups
+            }
+            screen = Screen.Home
         }
-        groups = runCatching { MediaRepo.load(context) }.getOrDefault(groups)
-        screen = Screen.Home
     }
 
     val share: (MediaItem) -> Unit = { item ->
