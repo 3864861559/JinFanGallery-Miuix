@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.media.MediaPlayer
 import android.view.SurfaceView
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,12 +87,20 @@ fun GalleryScreen(
     onOpen: (MediaItem) -> Unit,
     onAbout: () -> Unit
 ) {
+    Box(Modifier.fillMaxSize().background(Tokens.Background)) {
     Scaffold(
         topBar = {
             TopAppBar(title = "图库")
         },
-        containerColor = Tokens.Background
     ) { padding ->
+        val rows = remember(groups) {
+            buildList<Any> {
+                groups.forEach { g ->
+                    add(g)
+                    addAll(g.items)
+                }
+            }
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -97,23 +108,26 @@ fun GalleryScreen(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(groups.size) { gi ->
-                val group = groups[gi]
-                androidx.compose.foundation.lazy.grid.item(span = { GridItemSpan(3) }) {
-                    Row(
+            items(
+                count = rows.size,
+                span = { idx ->
+                    if (rows[idx] is DayGroup) GridItemSpan(3) else GridItemSpan(1)
+                }
+            ) { idx ->
+                when (val row = rows[idx]) {
+                    is DayGroup -> Row(
                         Modifier.fillMaxWidth().padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        Text(group.label, style = miuixText(24, FontWeight.Bold))
+                        Text(row.label, style = miuixText(24, FontWeight.Bold))
                         Spacer(Modifier.size(8.dp))
-                        Text("${group.items.size} 项", style = miuixText(14, color = Tokens.TextSecond))
+                        Text("${row.items.size} 项", style = miuixText(14, color = Tokens.TextSecond))
                     }
-                }
-                items(group.items.size) { ii ->
-                    ThumbCell(group.items[ii], onClick = { onOpen(group.items[ii]) })
+                    is MediaItem -> ThumbCell(row, onClick = { onOpen(row) })
                 }
             }
         }
+    }
     }
 }
 
@@ -195,13 +209,13 @@ fun ViewerScreen(
                         translationX = offset.x; translationY = offset.y
                     }
                     .pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.detectTransformGestures { _, pan, zoom, _ ->
+                        detectTransformGestures { _, pan, zoom, _ ->
                             scale = (scale * zoom).coerceIn(1f, 5f)
                             offset = if (scale <= 1.01f) Offset.Zero else offset + pan
                         }
                     }
                     .pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.detectTapGestures {
+                        detectTapGestures {
                             if (scale <= 1.01f) onClose() else { scale = 1f; offset = Offset.Zero }
                         }
                     }
@@ -308,7 +322,7 @@ fun VideoScreen(
                             .weight(1f)
                             .height(24.dp)
                             .pointerInput(duration) {
-                                androidx.compose.foundation.gestures.detectHorizontalDragGestures { change, _ ->
+                                detectHorizontalDragGestures { change, _ ->
                                     val ratio = (change.position.x / size.width).coerceIn(0f, 1f)
                                     position = ratio * duration
                                     player?.seekTo((position).toInt())
@@ -371,7 +385,7 @@ fun AboutScreen(onBack: () -> Unit, onEgg: () -> Unit) {
                         Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
                             .background(Tokens.PrimaryLight)
                             .pointerInput(Unit) {
-                                androidx.compose.foundation.gestures.detectTapGestures(onLongPress = { onEgg() })
+                                detectTapGestures(onLongPress = { onEgg() })
                             },
                         contentAlignment = Alignment.Center
                     ) {
