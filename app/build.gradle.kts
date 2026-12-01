@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.jinfan.gallery.miuix"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.jinfan.gallery.miuix"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 20
         versionName = "2.0"
     }
