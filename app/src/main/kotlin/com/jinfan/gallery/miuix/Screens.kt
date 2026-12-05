@@ -87,12 +87,17 @@ fun GalleryScreen(
     onOpen: (MediaItem) -> Unit,
     onAbout: () -> Unit
 ) {
-    Box(Modifier.fillMaxSize().background(Tokens.Background)) {
-    Scaffold(
-        topBar = {
-            TopAppBar(title = "图库")
-        },
-    ) { padding ->
+    Column(Modifier.fillMaxSize().background(Tokens.Background).statusBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("图库", style = miuixText(32, FontWeight.Bold))
+            Spacer(Modifier.weight(1f))
+            CircleButton("⌕") { }
+            Spacer(Modifier.size(8.dp))
+            CircleButton("▦") { onAbout() }
+        }
         val rows = remember(groups) {
             buildList<Any> {
                 groups.forEach { g ->
@@ -103,20 +108,18 @@ fun GalleryScreen(
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items(
                 count = rows.size,
-                span = { idx ->
-                    if (rows[idx] is DayGroup) GridItemSpan(3) else GridItemSpan(1)
-                }
+                span = { idx -> if (rows[idx] is DayGroup) GridItemSpan(3) else GridItemSpan(1) }
             ) { idx ->
                 when (val row = rows[idx]) {
                     is DayGroup -> Row(
-                        Modifier.fillMaxWidth().padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
+                        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Text(row.label, style = miuixText(24, FontWeight.Bold))
@@ -127,7 +130,6 @@ fun GalleryScreen(
                 }
             }
         }
-    }
     }
 }
 
