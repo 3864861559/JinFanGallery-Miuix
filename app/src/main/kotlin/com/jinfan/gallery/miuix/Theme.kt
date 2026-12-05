@@ -1,6 +1,9 @@
 package com.jinfan.gallery.miuix
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import com.jinfan.gallery.miuix.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -20,5 +23,18 @@ object Tokens {
     val OnPrimary = Color(0xFFFFFFFF)
 }
 
-fun miuixText(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Tokens.TextMain) =
-    TextStyle(fontSize = size.sp, fontWeight = weight, color = color, lineHeight = (size * 1.2f).sp)
+/** MiSans：Regular / Bold 两个字重 */
+val MiSans = FontFamily(
+    Font(R.font.misans_regular, FontWeight.Normal),
+    Font(R.font.misans_bold, FontWeight.Bold),
+)
+
+@androidx.compose.runtime.Composable
+fun miuixText(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackground) =
+    TextStyle(
+        fontSize = size.sp,
+        fontWeight = weight,
+        color = color,
+        lineHeight = (size * 1.2f).sp,
+        fontFamily = MiSans,
+    )

@@ -50,9 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 
 /* ---------------------------------------------------------------- 引导页 */
 
@@ -87,7 +86,7 @@ fun GalleryScreen(
     onOpen: (MediaItem) -> Unit,
     onAbout: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().background(Tokens.Background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -124,7 +123,7 @@ fun GalleryScreen(
                     ) {
                         Text(row.label, style = miuixText(24, FontWeight.Bold))
                         Spacer(Modifier.size(8.dp))
-                        Text("${row.items.size} 项", style = miuixText(14, color = Tokens.TextSecond))
+                        Text("${row.items.size} 项", style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
                     }
                     is MediaItem -> ThumbCell(row, onClick = { onOpen(row) })
                 }
@@ -144,7 +143,7 @@ private fun ThumbCell(item: MediaItem, onClick: () -> Unit) {
         Modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(12.dp))
-            .background(Tokens.SurfaceAlt)
+            .background(MiuixTheme.colorScheme.surfaceVariant)
             .clickable { onClick() }
     ) {
         bmp?.let {
@@ -350,7 +349,7 @@ fun VideoScreen(
                         },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (muted) "🔇" else "🔊", style = miuixText(16))
+                        Text(if (muted) "静" else "声", style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -367,7 +366,7 @@ fun VideoScreen(
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onEgg: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Tokens.Background)) {
+    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircleButton("‹") { onBack() }
@@ -379,7 +378,7 @@ fun AboutScreen(onBack: () -> Unit, onEgg: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     Text("金凡图库", style = miuixText(24, FontWeight.Bold))
                     Spacer(Modifier.height(4.dp))
-                    Text("Miuix 重构版 · 2.0", style = miuixText(14, color = Tokens.TextSecond))
+                    Text("Miuix 重构版 · 2.0", style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
                     Spacer(Modifier.height(16.dp))
                     Text("由野正 レイ开发与调试。一个不想被系统绑架的图库。", style = miuixText(16))
                     Spacer(Modifier.height(12.dp))
@@ -406,7 +405,7 @@ fun AboutScreen(onBack: () -> Unit, onEgg: () -> Unit) {
                         "v1.8　看图页底栏（删除 / 更多）；引导页只在首次启动出现。\n" +
                         "v1.7　新增视频播放、时长角标、发送 / 删除 / 更多。\n" +
                         "v1.6　双指缩放、拖动、双击复位；图标回退。",
-                        style = miuixText(14, color = Tokens.TextSecond)
+                        style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant)
                     )
                 }
             }
