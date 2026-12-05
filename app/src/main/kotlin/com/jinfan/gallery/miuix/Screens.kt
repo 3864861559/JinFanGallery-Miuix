@@ -45,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -344,122 +346,175 @@ fun SettingsScreen(
     onAbout: () -> Unit,
     onBack: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background).statusBarsPadding().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)
+            .statusBarsPadding().padding(horizontal = 16.dp)
+    ) {
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton("‹") { onBack() }
             Spacer(Modifier.width(12.dp))
-            Text("设置", style = miuixText(24, FontWeight.Bold))
+            Text("设置", style = miuixText(32, FontWeight.Bold))
         }
-        Spacer(Modifier.height(16.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text("网格列数", style = miuixText(16))
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    listOf(3, 4, 5).forEach { n ->
-                        ChoiceChip("$n 列", columns == n) { onColumns(n) }
-                        Spacer(Modifier.width(8.dp))
-                    }
-                }
+        Spacer(Modifier.height(20.dp))
+
+        SectionCard {
+            Text("网络列数", style = miuixText(17, FontWeight.Medium))
+            Spacer(Modifier.height(10.dp))
+            SegmentedControl(listOf("3 列", "4 列", "5 列"),
+                selected = when (columns) { 3 -> 0; 4 -> 1; else -> 2 }) { idx ->
+                onColumns(listOf(3, 4, 5)[idx])
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("显示视频", style = miuixText(16), modifier = Modifier.weight(1f))
-                    Toggle(showVideos) { onShowVideos(it) }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("外观跟随系统深色模式", style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant))
-            }
+
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("显示视频", style = miuixText(17, FontWeight.Medium), modifier = Modifier.weight(1f))
+            Toggle(showVideos) { onShowVideos(it) }
         }
-        Spacer(Modifier.height(12.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text("页面转场", style = miuixText(16))
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    ChoiceChip("一镜到底", sharedTransition) { onSharedTransition(true) }
-                    Spacer(Modifier.width(8.dp))
-                    ChoiceChip("原生", !sharedTransition) { onSharedTransition(false) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (sharedTransition) "应用内连续放大转场（共享元素），设备不支持时自动退回淡入"
-                    else "跟随系统默认的淡入淡出",
-                    style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant)
-                )
-            }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "外观跟随系统深色模式",
+            style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant),
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+
+        Spacer(Modifier.height(28.dp))
+        Text("页面转场", style = miuixText(17, FontWeight.Medium), modifier = Modifier.padding(horizontal = 4.dp))
+        Spacer(Modifier.height(10.dp))
+        SegmentedControl(listOf("一镜到底", "原生"), selected = if (sharedTransition) 0 else 1) { idx ->
+            onSharedTransition(idx == 0)
         }
-        Spacer(Modifier.height(12.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text("关于金凡图库", style = miuixText(16), modifier = Modifier.clickable { onAbout() })
-            }
-        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (sharedTransition) "应用内连续放大转场（共享元素），设备不支持时自动退回淡入"
+            else "跟随系统默认的淡入淡出",
+            style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant),
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+
+        Spacer(Modifier.height(32.dp))
+        Text(
+            "关于金凡图库",
+            style = miuixText(18, FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 4.dp).clickable { onAbout() }
+        )
+        Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceVariant
-    val fg = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onBackground
-    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(bg).clickable { onClick() }
-        .padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Text(label, style = miuixText(14, color = fg))
+private fun SectionCard(content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .background(MiuixTheme.colorScheme.surface)
+            .padding(16.dp)
+    ) { content() }
+}
+
+@Composable
+private fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFFE3E8F5)).padding(4.dp)
+    ) {
+        options.forEachIndexed { i, label ->
+            val sel = i == selected
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                    .background(
+                        if (sel) SolidColor(Color(0xFF2F6BFF))
+                        else SolidColor(Color.Transparent)
+                    )
+                    .clickable { onSelect(i) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    style = miuixText(16, if (sel) FontWeight.Medium else FontWeight.Normal,
+                        if (sel) Color.White else MiuixTheme.colorScheme.onBackgroundVariant)
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     Box(
-        Modifier.size(48.dp, 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceVariant)
+        Modifier.size(52.dp, 30.dp).clip(RoundedCornerShape(15.dp))
+            .background(if (on) Color(0xFF2F6BFF) else Color(0xFFDDE1EA))
             .clickable { onChange(!on) },
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
     ) {
-        Box(Modifier.padding(2.dp).size(24.dp).clip(RoundedCornerShape(12.dp)).background(Color.White))
+        Box(Modifier.padding(3.dp).size(24.dp).clip(RoundedCornerShape(12.dp)).background(Color.White))
     }
 }
 
+private data class Ver(val v: String, val text: String)
+
+private val CHANGELOG = listOf(
+    Ver("v2.2", "设置页与关于页按澎湃美学重绘：白色大圆角卡片、蓝色分段胶囊、发光开关；版本日志合并去重。"),
+    Ver("v2.1", "新增长按 3D Touch 预览；页面转场可选「一镜到底 / 原生」。"),
+    Ver("v2.0", "全面重构版：Kotlin + Compose + Miuix 重写，全局 MiSans，支持深色模式、设置页、玻璃底栏。"),
+    Ver("v1.8", "看图页底栏（删除 / 更多）；引导页只在首次启动或升级后出现。"),
+    Ver("v1.7", "视频播放：网格时长角标、全屏播放条、发送 / 删除 / 更多。"),
+    Ver("v1.6", "双指缩放、拖动、双击复位；放大状态下单击不再误退出。"),
+    Ver("v1.5", "看大图支持双指放大与拖动，双击复位。"),
+    Ver("v1.4", "关于页加入功能介绍与完整版本日志。"),
+    Ver("v1.3", "新增右上角「更多」入口与关于页；长按关于页图标进入彩蛋。"),
+    Ver("v1.2", "换回第一版图标；预览支持点空白收起；移除底部悬浮栏。"),
+    Ver("v1.1", "新增短按看大图；欢迎页只在首次启动出现。"),
+    Ver("v1.0", "初版：日期分组网格、缩略图缓存、长按 3D Touch 预览。"),
+)
+
 @Composable
 fun AboutScreen(onBack: () -> Unit, onEgg: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background).statusBarsPadding().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)
+            .statusBarsPadding()
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton("‹") { onBack() }
             Spacer(Modifier.width(12.dp))
-            Text("关于", style = miuixText(24, FontWeight.Bold))
+            Text("关于", style = miuixText(32, FontWeight.Bold))
         }
-        Spacer(Modifier.height(16.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text("金凡图库", style = miuixText(24, FontWeight.Bold))
-                Spacer(Modifier.height(4.dp))
-                Text("Miuix 重构版 · 2.0", style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
-                Spacer(Modifier.height(16.dp))
-                Text("由野正 レイ开发与调试。一个不想被系统绑架的图库。", style = miuixText(16))
-                Spacer(Modifier.height(12.dp))
-                Box(
-                    Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
-                        .background(MiuixTheme.colorScheme.primaryContainer)
-                        .pointerInput(Unit) { detectTapGestures(onLongPress = { onEgg() }) },
-                    contentAlignment = Alignment.Center
-                ) { Text("金", style = miuixText(28, FontWeight.Bold, MiuixTheme.colorScheme.primary)) }
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            item {
+                SectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+                                .background(MiuixTheme.colorScheme.primaryContainer)
+                                .pointerInput(Unit) { detectTapGestures(onLongPress = { onEgg() }) },
+                            contentAlignment = Alignment.Center
+                        ) { Text("金", style = miuixText(28, FontWeight.Bold, MiuixTheme.colorScheme.primary)) }
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text("金凡图库", style = miuixText(24, FontWeight.Bold))
+                            Text("Miuix 重构版 · 2.2", style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("由野正 レイ开发与调试。一个不想被系统绑架的图库。", style = miuixText(16))
+                    Spacer(Modifier.height(8.dp))
+                    Text("长按上面的图标有彩蛋。", style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant))
+                }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text("更新日志", style = miuixText(18, FontWeight.Bold))
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "v2.0　全面重构版：整包改用 Kotlin + Compose + Miuix，字体换 MiSans，支持深色模式与毛玻璃底栏。\n\n" +
-                        "v1.8　看图页底栏；引导页只在首次启动出现。\n" +
-                        "v1.7　视频播放、时长角标。\n" +
-                        "v1.6　双指缩放、双击复位。",
-                    style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant)
-                )
+            item {
+                Spacer(Modifier.height(20.dp))
+                Text("版本日志", style = miuixText(20, FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+            }
+            items(CHANGELOG.size) { i ->
+                val ver = CHANGELOG[i]
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+                    Text(ver.v, style = miuixText(15, FontWeight.Bold), modifier = Modifier.width(56.dp))
+                    Text(ver.text, style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
+                }
             }
         }
     }

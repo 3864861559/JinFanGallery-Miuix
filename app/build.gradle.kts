@@ -11,8 +11,8 @@ android {
         applicationId = "com.jinfan.gallery.miuix"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "2.0"
+        versionCode = 22
+        versionName = "2.2"
     }
 
     signingConfigs {
