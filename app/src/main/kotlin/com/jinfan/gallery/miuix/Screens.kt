@@ -83,6 +83,7 @@ fun GalleryScreen(
     showVideos: Boolean,
     columns: Int,
     onOpen: (MediaItem) -> Unit,
+    onPreview: (MediaItem?) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit
@@ -126,7 +127,7 @@ fun GalleryScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("${row.items.size} 项", style = miuixText(14, color = MiuixTheme.colorScheme.onBackgroundVariant))
                     }
-                    is MediaItem -> ThumbCell(row) { onOpen(row) }
+                    is MediaItem -> ThumbCell(row, onClick = { onOpen(row) }, onLongPress = { onPreview(row) })
                 }
             }
         }
@@ -134,13 +135,16 @@ fun GalleryScreen(
 }
 
 @Composable
-private fun ThumbCell(item: MediaItem, onClick: () -> Unit) {
+private fun ThumbCell(item: MediaItem, onClick: () -> Unit, onLongPress: () -> Unit) {
     val ctx = LocalContext.current
     var bmp by remember(item.uri) { mutableStateOf<Bitmap?>(Thumbs.cached(item.uri.toString())) }
     LaunchedEffect(item.uri) { if (bmp == null) bmp = Thumbs.load(ctx, item) }
     Box(
         Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
-            .background(MiuixTheme.colorScheme.surfaceVariant).clickable { onClick() }
+            .background(MiuixTheme.colorScheme.surfaceVariant)
+            .pointerInput(item.uri) {
+                detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() })
+            }
     ) {
         bmp?.let {
             Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -151,6 +155,37 @@ private fun ThumbCell(item: MediaItem, onClick: () -> Unit) {
                 Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(6.dp))
                     .background(Color(0x99000000)).padding(horizontal = 5.dp, vertical = 1.dp)
             ) { Text(MediaRepo.formatDuration(item.durationMs), style = miuixText(11, color = Color.White)) }
+        }
+    }
+}
+
+@Composable
+fun PreviewOverlay(item: MediaItem, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var bmp by remember(item.uri) { mutableStateOf<Bitmap?>(Thumbs.cached(item.uri.toString())) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(item.uri) {
+        if (bmp == null) bmp = Thumbs.load(ctx, item)
+        shown = true
+    }
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (shown) 1f else 0.88f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.72f, stiffness = 420f
+        ),
+        label = "preview"
+    )
+    Box(
+        Modifier.fillMaxSize().background(Color(0xAA000000))
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+        contentAlignment = Alignment.Center
+    ) {
+        bmp?.let {
+            Image(
+                it.asImageBitmap(), null, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.9f).aspectRatio(1f)
+                    .clip(RoundedCornerShape(20.dp)).graphicsLayer { scaleX = scale; scaleY = scale }
+            )
         }
     }
 }
@@ -302,6 +337,8 @@ fun VideoScreen(
 fun SettingsScreen(
     showVideos: Boolean,
     columns: Int,
+    sharedTransition: Boolean,
+    onSharedTransition: (Boolean) -> Unit,
     onShowVideos: (Boolean) -> Unit,
     onColumns: (Int) -> Unit,
     onAbout: () -> Unit,
@@ -335,6 +372,24 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("外观跟随系统深色模式", style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+            Column(Modifier.padding(16.dp)) {
+                Text("页面转场", style = miuixText(16))
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    ChoiceChip("一镜到底", sharedTransition) { onSharedTransition(true) }
+                    Spacer(Modifier.width(8.dp))
+                    ChoiceChip("原生", !sharedTransition) { onSharedTransition(false) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (sharedTransition) "应用内连续放大转场（共享元素），设备不支持时自动退回淡入"
+                    else "跟随系统默认的淡入淡出",
+                    style = miuixText(13, color = MiuixTheme.colorScheme.onBackgroundVariant)
+                )
             }
         }
         Spacer(Modifier.height(12.dp))

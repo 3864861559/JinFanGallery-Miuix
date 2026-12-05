@@ -9,6 +9,12 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,6 +78,8 @@ private fun App() {
     var groups by remember { mutableStateOf<List<DayGroup>>(emptyList()) }
     var detailItem by remember { mutableStateOf<MediaItem?>(null) }
     var showVideos by remember { mutableStateOf(prefs.getBoolean("show_videos", true)) }
+    var sharedTransition by remember { mutableStateOf(prefs.getBoolean("shared_transition", true)) }
+    var preview by remember { mutableStateOf<MediaItem?>(null) }
     var columns by remember { mutableStateOf(prefs.getInt("columns", 3)) }
     val scope = rememberCoroutineScope()
 
@@ -99,45 +107,82 @@ private fun App() {
     }
 
     Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-        when (current) {
-            Screen.Home -> GalleryScreen(
-                groups = groups,
-                showVideos = showVideos,
-                columns = columns,
-                onOpen = { stack.add(if (it.video) Screen.Video(it) else Screen.Viewer(it)) },
-                onSearch = { },
-                onSettings = { stack.add(Screen.Settings) },
-                onAbout = { stack.add(Screen.About) }
-            )
-            is Screen.Viewer -> ViewerScreen(
-                item = current.item,
-                onClose = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
-                onDelete = { scope.launch { runCatching { context.contentResolver.delete(current.item.uri, null, null) }; reload() } },
-                onMore = { detailItem = current.item }
-            )
-            is Screen.Video -> VideoScreen(
-                item = current.item,
-                onClose = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
-                onSend = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "video/*"; putExtra(Intent.EXTRA_STREAM, current.item.uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    runCatching { context.startActivity(Intent.createChooser(intent, "发送")) }
-                },
-                onDelete = { scope.launch { runCatching { context.contentResolver.delete(current.item.uri, null, null) }; reload() } },
-                onMore = { detailItem = current.item }
-            )
-            Screen.About -> AboutScreen(onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }, onEgg = { stack.add(Screen.Egg) })
-            Screen.Egg -> EggScreen(onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) })
-            Screen.Settings -> SettingsScreen(
-                showVideos = showVideos,
-                columns = columns,
-                onShowVideos = { v -> showVideos = v; prefs.edit().putBoolean("show_videos", v).apply() },
-                onColumns = { v -> columns = v; prefs.edit().putInt("columns", v).apply() },
-                onAbout = { stack.add(Screen.About) },
-                onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-            )
+        AnimatedContent(
+            targetState = current,
+            transitionSpec = {
+                if (sharedTransition) {
+                    (scaleIn(initialScale = 0.92f, animationSpec = tween(240)) + fadeIn(tween(200)))
+                        .togetherWith(fadeOut(tween(140)))
+                } else {
+                    fadeIn(tween(160)).togetherWith(fadeOut(tween(120)))
+                }
+            },
+            label = "page"
+        ) { screen ->
+            when (screen) {
+                Screen.Home -> GalleryScreen(
+                    groups = groups,
+                    showVideos = showVideos,
+                    columns = columns,
+                    onOpen = { stack.add(if (it.video) Screen.Video(it) else Screen.Viewer(it)) },
+                    onPreview = { preview = it },
+                    onSearch = { },
+                    onSettings = { stack.add(Screen.Settings) },
+                    onAbout = { stack.add(Screen.About) }
+                )
+                is Screen.Viewer -> ViewerScreen(
+                    item = screen.item,
+                    onClose = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                    onDelete = {
+                        scope.launch {
+                            runCatching { context.contentResolver.delete(screen.item.uri, null, null) }
+                            reload()
+                        }
+                    },
+                    onMore = { detailItem = screen.item }
+                )
+                is Screen.Video -> VideoScreen(
+                    item = screen.item,
+                    onClose = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                    onSend = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "video/*"
+                            putExtra(Intent.EXTRA_STREAM, screen.item.uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(intent, "发送")) }
+                    },
+                    onDelete = {
+                        scope.launch {
+                            runCatching { context.contentResolver.delete(screen.item.uri, null, null) }
+                            reload()
+                        }
+                    },
+                    onMore = { detailItem = screen.item }
+                )
+                Screen.About -> AboutScreen(
+                    onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                    onEgg = { stack.add(Screen.Egg) }
+                )
+                Screen.Egg -> EggScreen(onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) })
+                Screen.Settings -> SettingsScreen(
+                    showVideos = showVideos,
+                    columns = columns,
+                    sharedTransition = sharedTransition,
+                    onSharedTransition = {
+                        sharedTransition = it
+                        prefs.edit().putBoolean("shared_transition", it).apply()
+                    },
+                    onShowVideos = { v -> showVideos = v; prefs.edit().putBoolean("show_videos", v).apply() },
+                    onColumns = { v -> columns = v; prefs.edit().putInt("columns", v).apply() },
+                    onAbout = { stack.add(Screen.About) },
+                    onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+                )
+            }
+        }
+
+        preview?.let { p ->
+            PreviewOverlay(p) { preview = null }
         }
 
         detailItem?.let { item ->
