@@ -143,7 +143,7 @@ class PlaybackService : Service() {
 
     private fun updateSessionState() {
         val p = player ?: return
-        val playing = runCatching { p.isPlaying }.getOrDefault(false)
+        val playing = runCatching { p.isPlaying == true }.getOrDefault(false)
         val pos = runCatching { p.currentPosition.toLong() }.getOrDefault(0L)
         session?.setMetadata(
             MediaMetadata.Builder()
@@ -171,8 +171,8 @@ class PlaybackService : Service() {
 
     private fun buildNotification(): Notification {
         val p = player
-        val playing: Boolean = runCatching { p?.isPlaying }.getOrDefault(false)
-        val pos: Long = runCatching { p?.currentPosition?.toLong() }.getOrDefault(0L)
+        val playing: Boolean = runCatching { p?.isPlaying == true }.getOrDefault(false)
+        val pos: Long = runCatching { (p?.currentPosition ?: 0).toLong() }.getOrDefault(0L)
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -207,7 +207,7 @@ class PlaybackService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
-                    .setMediaSession(session!!.sessionToken)
+                    .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token.fromToken(session!!.sessionToken))
                     .setShowActionsInCompactView(0, 1)
             )
             .addAction(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
