@@ -245,6 +245,14 @@ fun VideoScreen(
     var duration by remember { mutableFloatStateOf(1f) }
     var showBar by remember { mutableStateOf(true) }
 
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (prepared) {
+            val wasPlaying = runCatching { player?.isPlaying == true }.getOrDefault(false)
+            val pos = runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)
+            if (wasPlaying) PlaybackService.start(ctx, item.uri, "视频 · " + MediaRepo.formatDuration(pos), null)
+        }
+    }
+
     DisposableEffect(item.uri) {
         val mp = MediaPlayer()
         runCatching {

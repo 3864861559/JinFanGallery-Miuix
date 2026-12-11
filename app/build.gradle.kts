@@ -11,8 +11,8 @@ android {
         applicationId = "com.jinfan.gallery.miuix"
         minSdk = 26
         targetSdk = 37
-        versionCode = 22
-        versionName = "2.2"
+        versionCode = 23
+        versionName = "2.3"
     }
 
     signingConfigs {
@@ -54,6 +54,8 @@ dependencies {
     implementation("androidx.compose.runtime:runtime")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.media:media:1.7.0")
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-squircle:0.9.4")
 }
