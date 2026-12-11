@@ -34,6 +34,7 @@ class PlaybackService : Service() {
         const val ACTION_PLAY = "com.jinfan.gallery.miuix.PLAY"
         const val ACTION_PAUSE = "com.jinfan.gallery.miuix.PAUSE"
         const val ACTION_SEEK = "com.jinfan.gallery.miuix.SEEK"
+        const val ACTION_STOP = "com.jinfan.gallery.miuix.STOP"
         const val EXTRA_URI = "extra_uri"
         const val EXTRA_TITLE = "extra_title"
         const val EXTRA_ART = "extra_art"
@@ -100,8 +101,9 @@ class PlaybackService : Service() {
                     startPlayback(Uri.parse(uriStr), intent.getStringExtra(EXTRA_TITLE) ?: "视频")
                 }
             }
-            ACTION_PAUSE -> { player?.let { it.start() }; updateNotification() }
-            ACTION_SEEK -> { /* MediaSession 已处理 */ }
+            ACTION_PAUSE -> { player?.let { if (it.isPlaying) it.pause() else it.start() }; updateNotification() }
+            ACTION_STOP -> { stopSelf() }
+            ACTION_SEEK -> { }
         }
         return START_NOT_STICKY
     }
@@ -169,8 +171,8 @@ class PlaybackService : Service() {
 
     private fun buildNotification(): Notification {
         val p = player
-        val playing = runCatching { p?.isPlaying }.getOrDefault(false)
-        val pos = runCatching { p?.currentPosition?.toLong() }.getOrDefault(0L)
+        val playing: Boolean = runCatching { p?.isPlaying }.getOrDefault(false)
+        val pos: Long = runCatching { p?.currentPosition?.toLong() }.getOrDefault(0L)
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -189,7 +191,7 @@ class PlaybackService : Service() {
         )
         val stop = PendingIntent.getService(
             this, 2,
-            Intent(this, PlaybackService::class.java).apply { action = "STOP" },
+            Intent(this, PlaybackService::class.java).apply { action = ACTION_STOP },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val art = currentUri?.let { loadArt(this, it) }
@@ -205,7 +207,7 @@ class PlaybackService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
-                    .setMediaSession(session?.sessionToken)
+                    .setMediaSession(session!!.sessionToken)
                     .setShowActionsInCompactView(0, 1)
             )
             .addAction(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
@@ -244,6 +246,7 @@ class PlaybackService : Service() {
         b.setShowWhen(false)
 
         // 第三方 App 可写入的焦点通知字段（系统仅在读取时生效，未适配的机型会忽略）
+        android.util.Log.d("IslandFocus", "param_v2=$baseInfo")
         runCatching {
             b.extras.putString("miui.focus.param", "{\"param_v2\":$baseInfo}")
             b.extras.putString("miui.focus.picInfo", "{\"pic\":\"miui.focus.pic_large_v2\",\"type\":1}")

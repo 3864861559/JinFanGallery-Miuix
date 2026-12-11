@@ -248,7 +248,7 @@ fun VideoScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         if (prepared) {
             val wasPlaying = runCatching { player?.isPlaying == true }.getOrDefault(false)
-            val pos = runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)
+            val pos = runCatching { (player?.currentPosition ?: 0).toLong() }.getOrDefault(0)
             if (wasPlaying) PlaybackService.start(ctx, item.uri, "视频 · " + MediaRepo.formatDuration(pos), null)
         }
     }
