@@ -463,7 +463,7 @@ private fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
 private data class Ver(val v: String, val text: String)
 
 private val CHANGELOG = listOf(
-    Ver("v2.3", "新增后台播放：切后台后视频继续播放，按官方规范写入 miui.focus.param，支持小米超级岛（OS3）与焦点通知（OS2）。")
+    Ver("v2.3", "新增后台播放：切后台后视频继续播放，按官方规范写入 miui.focus.param，支持小米超级岛（OS3）与焦点通知（OS2）。"),
     Ver("v2.2", "设置页与关于页按澎湃美学重绘：白色大圆角卡片、蓝色分段胶囊、发光开关；版本日志合并去重。"),
     Ver("v2.1", "修复 3D touch 预览，支持金标安卓的一镜到底。"),
     Ver("v2.0", "全面底层重构，部分功能可能未适配完全。"),
