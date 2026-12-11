@@ -218,40 +218,27 @@ class PlaybackService : Service() {
         return builder.build()
     }
 
-    /**
-     * 小米超级岛 / 焦点通知：按《小米超级岛通知模板库》文本组件 2 + 识别图形组件 1 填充。
-     * 模板编号 2：主要文本 1、次要文本 1、识别图形 1。
-     */
     private fun attachFocusIslandExtras(
         b: NotificationCompat.Builder,
         playing: Boolean,
         pos: Long,
         art: Bitmap?
     ) {
-        val baseInfo = """
-            {"type":1,
-             "title":"${esc(title)}",
-             "content":"${esc(if (playing) "正在播放" else "已暂停")} · ${MediaRepo.formatDuration(pos)}/${MediaRepo.formatDuration(durationMs)}",
-             "colorTitle":"#000000","colorTitleDark":"#FFFFFF",
-             "colorContent":"#000000","colorContentDark":"#FFFFFF",
-             "showDivider":false,"showContentDivider":false}
-        """.trimIndent().replace("\n", "")
-
+        val progress = MediaRepo.formatDuration(pos) + " / " + MediaRepo.formatDuration(durationMs)
+        val stateText = (if (playing) "正在播放" else "已暂停") + " · " + progress
         b.setSubText(if (playing) "正在播放" else "已暂停")
-        b.setProgress(
-            (durationMs / 1000).toInt().coerceAtLeast(1),
-            (pos / 1000).toInt(),
-            false
-        )
+        b.setProgress((durationMs / 1000).toInt().coerceAtLeast(1), (pos / 1000).toInt(), false)
         b.setShowWhen(false)
-
-        // 第三方 App 可写入的焦点通知字段（系统仅在读取时生效，未适配的机型会忽略）
-        android.util.Log.d("IslandFocus", "param_v2=$baseInfo")
-        runCatching {
-            b.extras.putString("miui.focus.param", "{\"param_v2\":$baseInfo}")
-            b.extras.putString("miui.focus.picInfo", "{\"pic\":\"miui.focus.pic_large_v2\",\"type\":1}")
-            b.extras.putBoolean("miui.focus.island", true)
+        if (!FocusIsland.supportsIsland(this)) {
+            android.util.Log.d("FocusIsland", "no island support, use media notification")
+            return
         }
+        FocusIsland.logStatus(this)
+        val param = FocusIsland.buildParam(title, stateText, stateText, playing, progress)
+        runCatching {
+            FocusIsland.attachPics(this, b.extras)
+            b.extras.putString(FocusIsland.KEY_PARAM, param)
+        }.onFailure { android.util.Log.w("FocusIsland", "attach failed", it) }
     }
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
